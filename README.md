@@ -1,176 +1,87 @@
-# 🏥 Medical Chatbot with RAG using LLMs, LangChain, Pinecone, Flask & AWS
+# MediBot — Healthcare Document Q&A
 
-## 📌 Overview
+A retrieval-augmented generation (RAG) prototype for asking questions about healthcare reference documents. MediBot combines semantic search with keyword retrieval and Gemini-generated responses through a Flask web interface.
 
-This project is a full-stack AI-powered **Medical Chatbot** built with **Retrieval-Augmented Generation (RAG)**. It provides accurate, contextual, and real-time responses to healthcare-related queries by combining the power of **Large Language Models (LLMs)** with document retrieval via **Pinecone**, orchestrated using **LangChain**, served through a **Flask API**, and deployed on **AWS**.
+**[Live demo](https://medibot-7cqk.vercel.app/)** · **[Portfolio](https://abbhayy.github.io/)**
 
----
+> Educational prototype only. Responses may be incomplete or incorrect; this is not medical advice or a clinical decision-support system. Do not upload patient records, confidential information, or personal health data.
 
-## 🧠 Tech Stack
+## Key capabilities
 
-- **Large Language Models (LLMs)** - OpenAI GPT-3.5/4
-- **LangChain** - Framework for managing chains and memory
-- **Pinecone** - Vector DB for semantic search
-- **RAG (Retrieval-Augmented Generation)** - Enhances LLM output with external context
-- **Flask** - Lightweight backend to serve APIs
-- **AWS** - EC2 (backend hosting), S3 (file storage), optional Lambda
+- PDF ingestion, document chunking and Hugging Face embeddings.
+- Pinecone vector similarity search over indexed reference documents.
+- Optional BM25 keyword retrieval after document upload; results are combined and deduplicated before generation.
+- Gemini-powered responses grounded in retrieved document context.
+- Flask interface with PDF upload and a conversational question input.
+- Dockerfile and GitHub Actions workflow for AWS-based deployment.
 
----
+## Architecture
 
-## 🔁 RAG Pipeline Workflow
+~~~mermaid
+flowchart LR
+    A[PDF documents] --> B[Extract and chunk]
+    B --> C[Hugging Face embeddings]
+    C --> D[(Pinecone index)]
+    U[User question] --> F[Flask]
+    F --> D
+    F --> E[BM25 when initialized]
+    D --> R[Combine and deduplicate]
+    E --> R
+    R --> G[LangChain + Gemini]
+    G --> H[Response]
+~~~
 
-````mermaid
-graph TD
-A[User Query] --> B[Flask API]
-B --> C[LangChain Pipeline]
-C --> D[Embed Query]
-D --> E[Pinecone Search]
-E --> F[Retrieve Relevant Docs]
-F --> G[LLM with Prompt + Context]
-G --> H[Final Response]
-H --> I[Return to Frontend/UI]
+| Component | Implementation |
+| --- | --- |
+| Web application | Python, Flask, HTML templates |
+| Retrieval | Pinecone, BM25, Hugging Face embeddings |
+| Generation | LangChain, Google Gemini |
+| Deployment artifacts | Docker, GitHub Actions, AWS |
 
+## Run locally
 
-````
+Prerequisites: Python 3.10, a Pinecone account and a Gemini API key.
 
-	 
-
-## 💡 Features
-
-### 🧠 Retrieval-Augmented Generation (RAG)
-Combines LLMs with document retrieval for reliable, grounded responses. Ensures answers are based on actual medical documents, not just model predictions.
-
-### 📚 Custom Medical Knowledge Base
-Easily ingest your own medical documents (PDFs, DOCX, or plain text). Documents are embedded and stored in Pinecone for semantic search.
-
-### 💬 Context-Aware Conversations
-Supports memory for multi-turn interactions using LangChain's `ConversationBufferMemory`, enabling natural follow-up questions and continued context.
-
-### 🔐 Cloud-Based & Secure
-
-
-```
-
-# How to run?
-### STEPS:
-
-Clone the repository
-
-```bash
-git clonehttps://github.com/entbappy/Build-a-Complete-Medical-Chatbot-with-LLMs-LangChain-Pinecone-Flask-AWS.git
-````
-
-### STEP 01- Create a conda environment after opening the repository
-
-```bash
-conda create -n medibot python=3.10 -y
-```
-
-```bash
-conda activate medibot
-```
-
-### STEP 02- install the requirements
-
-```bash
+~~~bash
+git clone https://github.com/abbhayy/Medi-Bot.git
+cd Medi-Bot
+python -m venv .venv
+source .venv/bin/activate
+# Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
+~~~
 
-### Create a `.env` file in the root directory and add your Pinecone & openai credentials as follows:
+Create a local file named .env in the repository root:
 
-```ini
-PINECONE_API_KEY = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-OPENAI_API_KEY = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-```
+~~~dotenv
+PINECONE_API_KEY=your_pinecone_key
+GEMINI_API_KEY=your_gemini_key
+~~~
 
-```bash
-# run the following command to store embeddings to pinecone
+Do not commit the .env file or log credential values. Put permitted reference PDFs in data/ and run:
+
+~~~bash
 python store_index.py
-```
-
-```bash
-# Finally run the following command
 python app.py
-```
+~~~
 
-Now,
+Open http://localhost:8080. The indexing script creates or uses the medical-chatbot index (384-dimensional cosine embeddings); use your own Pinecone project. The app also supports uploading PDFs through its interface. Provider availability and model access may change; verify your configured Gemini model and dependency versions before deployment.
 
-```bash
-open up localhost:
-```
+## Repository layout
 
-### Techstack Used:
+| Path | Purpose |
+| --- | --- |
+| app.py | Flask application, PDF upload, retrieval and answer generation |
+| store_index.py | Initial document ingestion and vector indexing |
+| src/ | Chunking, embeddings, retrieval helpers and prompt |
+| templates/ and static/ | Application interface |
+| research/ | Exploratory notebooks |
+| .github/workflows/ and Dockerfile | CI/CD and container configuration |
 
-- Python
-- LangChain
-- Flask
-- GPT
-- Pinecone
+## Evaluation and next steps
 
-# AWS-CICD-Deployment-with-Github-Actions
+Suggested manual checks: index a small permitted PDF, ask an in-document question, try an unrelated question, and upload an invalid file. Automated retrieval evaluation, citation display, upload validation, session isolation, production-safe logging, and deployment hardening are future improvements. The local run commands have not been re-tested as part of this documentation update.
 
-## 1. Login to AWS console.
+## Credits and license
 
-## 2. Create IAM user for deployment
-
-    #with specific access
-
-    1. EC2 access : It is virtual machine
-
-    2. ECR: Elastic Container registry to save your docker image in aws
-
-
-    #Description: About the deployment
-
-    1. Build docker image of the source code
-
-    2. Push your docker image to ECR
-
-    3. Launch Your EC2
-
-    4. Pull Your image from ECR in EC2
-
-    5. Lauch your docker image in EC2
-
-    #Policy:
-
-    1. AmazonEC2ContainerRegistryFullAccess
-
-    2. AmazonEC2FullAccess
-
-## 3. Create ECR repo to store/save docker image
-
-    - Save the URI: 315865595366.dkr.ecr.us-east-1.amazonaws.com/medicalbot
-
-## 4. Create EC2 machine (Ubuntu)
-
-## 5. Open EC2 and Install docker in EC2 Machine:
-
-    #optinal
-
-    sudo apt-get update -y
-
-    sudo apt-get upgrade
-
-    #required
-
-    curl -fsSL https://get.docker.com -o get-docker.sh
-
-    sudo sh get-docker.sh
-
-    sudo usermod -aG docker ubuntu
-
-    newgrp docker
-
-# 6. Configure EC2 as self-hosted runner:
-
-    setting>actions>runner>new self hosted runner> choose os> then run command one by one
-
-# 7. Setup github secrets:
-
-- AWS_ACCESS_KEY_ID
-- AWS_SECRET_ACCESS_KEY
-- AWS_DEFAULT_REGION
-- ECR_REPO
-- PINECONE_API_KEY
-- OPENAI_API_KEY
+Based on the [Medical Chatbot with LLMs, LangChain, Pinecone, Flask and AWS tutorial](https://github.com/entbappy/Build-a-Complete-Medical-Chatbot-with-LLMs-LangChain-Pinecone-Flask-AWS). This repository's implementation uses Gemini and hybrid retrieval. See [LICENSE](LICENSE) for the Apache-2.0 license.
